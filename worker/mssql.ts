@@ -1,20 +1,11 @@
 // SQL Server access over tedious (pure JavaScript TDS driver). No Orca APIs here, so it can be
 // exercised directly against the local dev container (test/*.itest.ts).
-// First, before tedious loads: lets servers given as IP addresses use TLS (Node 25 refuses an IP
-// as the TLS server name).
-import { ipServernameProblem } from './tls-ip.ts'
 import { Connection, Request, type ConnectionConfiguration } from 'tedious'
-import * as messageIoModule from 'tedious/lib/message-io.js'
 // Makes tedious read decimal, numeric, money, smallmoney and datetimeoffset values exactly, as text.
 import './exact-values.ts'
 // Not re-exported from the package root.
 import type { ColumnMetadata } from 'tedious/lib/token/colmetadata-token-parser'
 import type { Cell, ColumnInfo } from '../src/protocol.ts'
-
-{
-  const problem = ipServernameProblem(messageIoModule)
-  if (problem) console.warn(`SeaQull: servers given as IP addresses may fail to connect over TLS: ${problem}`)
-}
 
 export type Endpoint = {
   server: string

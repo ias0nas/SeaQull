@@ -1,13 +1,12 @@
 // Value conversion (tedious → JSON cells) and the page previews of long values, without a database.
 import assert from 'node:assert/strict'
+import { Duplex } from 'node:stream'
 import { test } from 'node:test'
-// mssql.ts before tedious: it sets up tls first (worker/tls-ip.ts).
 import { baseTypeOf, isClosed, MAX_CELL_CHARS, toCell, truncateText } from '../worker/mssql.ts'
 import { Connection } from 'tedious'
 import type { Cell } from '../src/protocol.ts'
 import { fitRow, PREVIEW_CHARS, previewRow, rowBytes } from '../worker/runs.ts'
 import { checkExactValues, scaledText } from '../worker/exact-values.ts'
-import { ipServernameProblem, withoutIpServername } from '../worker/tls-ip.ts'
 import * as messageIoModule from 'tedious/lib/message-io.js'
 import * as valueParserModule from 'tedious/lib/value-parser.js'
 
@@ -213,18 +212,27 @@ test("isClosed reads tedious's own `closed` field, which must still exist", () =
   assert.equal(isClosed(connection), true)
 })
 
-test("tedious's TLS start goes through the wrapper that handles IP servers", () => {
-  // The worker only logs a warning when this fails (IP servers alone are affected): here it fails.
-  assert.equal(ipServernameProblem(messageIoModule), undefined)
-})
+type MessageIo = { startTls(details: object, hostname: string, trust: boolean): Promise<void>; securePair?: { cleartext: Duplex } }
+const MessageIO = (messageIoModule as unknown as { default: new (socket: Duplex, packetSize: number, debug: object) => MessageIo }).default
 
-test('TLS to an IP: no SNI, the IP checked as the host; names are left alone', () => {
-  assert.deepEqual(withoutIpServername({ servername: '10.0.0.5', socket: 1 }), { socket: 1, host: '10.0.0.5' })
-  assert.deepEqual(withoutIpServername({ servername: '::1' }), { host: '::1' })
-  assert.deepEqual(withoutIpServername({ servername: 'fe80::1%lo0' }), { host: 'fe80::1%lo0' })
-  assert.deepEqual(withoutIpServername({ servername: '10.0.0.5', host: 'db' }), { host: 'db' })
-  const named = { servername: 'db.example.com' }
-  assert.equal(withoutIpServername(named), named)
-  assert.equal(withoutIpServername(undefined), undefined)
-  assert.equal(withoutIpServername(1433), 1433)
+/** The first bytes tedious sends when it starts TLS: the ClientHello. */
+async function clientHello(server: string): Promise<string> {
+  const quiet = new Proxy({}, { get: () => () => undefined })
+  let io: MessageIo | undefined
+  let socket: Duplex | undefined
+  try {
+    return await new Promise((resolve, reject) => {
+      socket = new Duplex({ read() {}, write(chunk: Buffer, _encoding, done) { resolve(chunk.toString('latin1')); done() } })
+      io = new MessageIO(socket, 4096, quiet)
+      io.startTls({}, server, true).catch(reject)
+    })
+  } finally {
+    io?.securePair?.cleartext.destroy()
+    socket?.destroy()
+  }
+}
+
+test('TLS: a host name is sent as the server name, an IP address is not', async () => {
+  assert.ok((await clientHello('db.example.com')).includes('db.example.com'))
+  for (const ip of ['127.0.0.1', '::1']) assert.ok(!(await clientHello(ip)).includes(ip), ip)
 })

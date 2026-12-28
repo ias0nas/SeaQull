@@ -39,7 +39,7 @@ if (password) {
   const context = { panel: { id: 'probe', surface: 'editor', contributionId: 'console' }, signal: new AbortController().signal }
   const call = (name, input) => handlers.get(name)(input, context)
   const connection = await call('connections.save', {
-    name: 'Probe', server: '127.0.0.1', // an IP: TLS without SNI (worker/tls-ip.ts)
+    name: 'Probe', server: '127.0.0.1', // an IP: TLS without SNI
     port: Number(process.env.MSSQL_PORT ?? 1433), database: '',
     auth: { kind: 'sql', user: 'sa' }, password, encrypt: true, trustServerCertificate: true
   })
