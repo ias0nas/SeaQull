@@ -59402,8 +59402,9 @@ function checkExactValues() {
     } finally {
       probe = void 0;
     }
-    if (seen.length !== 1 || seen[0] !== "1.10") {
-      throw new Error(`SeaQull: tedious's ${name} parser no longer reads values through the exact-value reader (got ${JSON.stringify(seen)}); decimals would be rounded. Check the tedious version.`);
+    const got = JSON.stringify([seen, rows.at(-1)]);
+    if (got !== '[["1.10"],["1.10"]]') {
+      throw new Error(`SeaQull: tedious's ${name} parser no longer keeps the values of the exact-value reader (read and kept: ${got}); decimals would be rounded. Check the tedious version.`);
     }
   }
   return rows;
