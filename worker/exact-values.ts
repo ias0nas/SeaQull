@@ -18,12 +18,14 @@
 // tedious upgrade that changes this fails at once, in tests and when the worker starts, rather than
 // quietly showing rounded numbers. Tests, the preview and the bundled worker all run this same code.
 import * as valueParserModule from 'tedious/lib/value-parser.js'
-import * as rowParserModule from 'tedious/lib/token/row-token-parser.js'
-import * as nbcRowParserModule from 'tedious/lib/token/nbcrow-token-parser.js'
+import * as streamParserModule from 'tedious/lib/token/stream-parser.js'
 import type { Metadata } from 'tedious/lib/metadata-parser.js'
 
 type ReadValue = typeof valueParserModule.readValue
-type RowReader = new () => { read(parser: unknown): { columns: { value: unknown }[] } }
+type StreamParser = new (options: object, colMetadata: object[]) => {
+  write(chunk: Buffer): void
+  read(): { columns: { value: unknown }[] } | undefined
+}
 
 /** A CommonJS module's `module.exports` (the `default` of its namespace, in Node and in esbuild's
  *  bundle alike): the object the row parsers read `readValue` from, which a namespace cannot set. */
@@ -31,13 +33,6 @@ function exportsOf<T>(namespace: T): T {
   const exports = (namespace as { default?: T }).default
   if (!exports) throw new Error('SeaQull: cannot reach tedious internals (no CommonJS exports object). Check the tedious version.')
   return exports
-}
-
-/** A row token reader class, by its export name. */
-function readerOf(namespace: unknown, name: string): RowReader {
-  const reader = (exportsOf(namespace) as Record<string, unknown>)[name]
-  if (typeof reader !== 'function') throw new Error(`SeaQull: cannot find tedious ${name}. Check the tedious version.`)
-  return reader as RowReader
 }
 
 // --- Decoding -----------------------------------------------------------------------------------
@@ -162,30 +157,29 @@ const exactReadValue: ReadValue = (buf, offset, metadata, options) => {
 valueParser.readValue = exactReadValue
 
 /**
- * Feeds one decimal(9,2) value of 1.10 through tedious's ROW and NBCROW readers (SQL Server uses
- * either) and throws unless both read it through the exact-value reader and got '1.10'. Returns
- * the values each reader's row token ended up with, for the tests to compare too.
+ * Feeds one decimal(9,2) value of 1.10 through tedious's token parser as a ROW and as an NBCROW
+ * (SQL Server uses either) and throws unless both were read through the exact-value reader and gave
+ * '1.10'. Returns the values each row token ended up with, for the tests to compare too.
  */
 export function checkExactValues(): unknown[][] {
   const metadata = { type: { name: 'DecimalN' }, precision: 9, scale: 2, dataLength: 5 }
-  // 110 hundredths, positive, 4 bytes; NBCROW starts with a null bitmap (no NULLs).
+  // 110 hundredths, positive, 4 bytes.
   const value = [5, 1, 110, 0, 0, 0]
-  const readers: [string, RowReader, number[]][] = [
-    ['ROW', readerOf(rowParserModule, 'RowTokenReader'), value],
-    ['NBCROW', readerOf(nbcRowParserModule, 'NBCRowTokenReader'), [0, ...value]]
+  // Each starts with its token type; NBCROW then has a null bitmap (no NULLs).
+  const tokens: [string, number[]][] = [
+    ['ROW', [0xd1, ...value]],
+    ['NBCROW', [0xd2, 0, ...value]]
   ]
+  const Parser = exportsOf(streamParserModule) as unknown as StreamParser
+  if (typeof Parser !== 'function') throw new Error('SeaQull: cannot find tedious token parser. Check the tedious version.')
   const rows: unknown[][] = []
-  for (const [name, Reader, bytes] of readers) {
+  for (const [name, bytes] of tokens) {
     const seen: unknown[] = []
     probe = (v) => seen.push(v)
     try {
-      const fakeParser = {
-        colMetadata: [metadata],
-        buffer: Buffer.from(bytes),
-        position: 0,
-        options: {}
-      }
-      rows.push(new Reader().read(fakeParser).columns.map((c) => c.value))
+      const parser = new Parser({}, [metadata])
+      parser.write(Buffer.from(bytes))
+      rows.push(parser.read()?.columns.map((c) => c.value) ?? [])
     } finally {
       probe = undefined
     }

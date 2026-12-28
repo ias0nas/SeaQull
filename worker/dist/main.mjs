@@ -21271,7 +21271,7 @@ var require_nodeHttpClient = __commonJS({
     var import_node_http = __toESM2(__require("node:http"));
     var import_node_https = __toESM2(__require("node:https"));
     var import_node_zlib = __toESM2(__require("node:zlib"));
-    var import_node_stream2 = __require("node:stream");
+    var import_node_stream = __require("node:stream");
     var import_node_util7 = __require("node:util");
     var import_AbortError = require_AbortError2();
     var import_httpHeaders = require_httpHeaders();
@@ -21310,7 +21310,7 @@ var require_nodeHttpClient = __commonJS({
       }
       return ArrayBuffer.isView(body) ? Buffer.from(body.buffer, body.byteOffset, body.byteLength) : Buffer.from(body);
     }
-    var ReportTransform = class extends import_node_stream2.Transform {
+    var ReportTransform = class extends import_node_stream.Transform {
       loadedBytes = 0;
       progressCallback;
       // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
@@ -21675,7 +21675,7 @@ var require_nodeHttpClient = __commonJS({
     }
     function pipeUploadStream(source, destination, request, onError) {
       let tearingDown = false;
-      const cleanupFinished = (0, import_node_stream2.finished)(source, { writable: false }, onSourceComplete);
+      const cleanupFinished = (0, import_node_stream.finished)(source, { writable: false }, onSourceComplete);
       function onSourceComplete(error) {
         cleanupFinished();
         destination.removeListener("close", onDestinationClose);
@@ -21699,13 +21699,13 @@ var require_nodeHttpClient = __commonJS({
       };
       let cleanupDestination = () => {
       };
-      cleanupSource = (0, import_node_stream2.finished)(source, { writable: false }, (error) => {
+      cleanupSource = (0, import_node_stream.finished)(source, { writable: false }, (error) => {
         cleanupSource();
         if (error) {
           destination.destroy(abortSignal.aborted ? new import_AbortError.AbortError() : error);
         }
       });
-      cleanupDestination = (0, import_node_stream2.finished)(destination, { writable: false }, () => {
+      cleanupDestination = (0, import_node_stream.finished)(destination, { writable: false }, () => {
         cleanupDestination();
         source.unpipe(destination);
         if (source.readable) {
@@ -21717,7 +21717,7 @@ var require_nodeHttpClient = __commonJS({
     function streamToText(stream) {
       return new Promise((resolve, reject) => {
         const buffer = [];
-        const cleanupFinished = (0, import_node_stream2.finished)(stream, { writable: false }, onComplete);
+        const cleanupFinished = (0, import_node_stream.finished)(stream, { writable: false }, onComplete);
         function onData(chunk) {
           if (Buffer.isBuffer(chunk)) {
             buffer.push(chunk);
@@ -23435,7 +23435,7 @@ __export(dist_exports, {
   HttpsProxyAgent: () => HttpsProxyAgent
 });
 import * as net2 from "net";
-import * as tls2 from "tls";
+import * as tls from "tls";
 import assert from "assert";
 import { URL as URL2 } from "url";
 function resume(socket) {
@@ -23504,7 +23504,7 @@ var init_dist3 = __esm({
         let socket;
         if (proxy.protocol === "https:") {
           debug2("Creating `tls.Socket`: %o", this.connectOpts);
-          socket = tls2.connect(setServernameFromNonIpHost(this.connectOpts));
+          socket = tls.connect(setServernameFromNonIpHost(this.connectOpts));
         } else {
           debug2("Creating `net.Socket`: %o", this.connectOpts);
           socket = net2.connect(this.connectOpts);
@@ -23528,28 +23528,28 @@ var init_dist3 = __esm({
         const proxyResponsePromise = parseProxyResponse(socket);
         socket.write(`${payload}\r
 `);
-        const { connect: connect6, buffered } = await proxyResponsePromise;
-        req.emit("proxyConnect", connect6);
-        this.emit("proxyConnect", connect6, req);
+        const { connect: connect5, buffered } = await proxyResponsePromise;
+        req.emit("proxyConnect", connect5);
+        this.emit("proxyConnect", connect5, req);
         req.emit("proxy", { proxy: this.proxy.href, socket });
-        if (connect6.statusCode === 200) {
+        if (connect5.statusCode === 200) {
           req.once("socket", resume);
           if (opts.secureEndpoint) {
             debug2("Upgrading socket connection to TLS");
-            return tls2.connect({
+            return tls.connect({
               ...omit(setServernameFromNonIpHost(opts), "host", "path", "port"),
               socket
             });
           }
           return socket;
         }
-        if (connect6.statusCode === 407 && this.onProxyAuth) {
+        if (connect5.statusCode === 407 && this.onProxyAuth) {
           debug2("Got 407 response, invoking onProxyAuth callback");
           socket.destroy();
-          const proxyAuthenticate = connect6.headers["proxy-authenticate"] || "";
+          const proxyAuthenticate = connect5.headers["proxy-authenticate"] || "";
           const scheme = Array.isArray(proxyAuthenticate) ? proxyAuthenticate[0].split(/\s/)[0] : proxyAuthenticate.split(/\s/)[0];
           const authResponse = await this.onProxyAuth({
-            response: connect6,
+            response: connect5,
             scheme
           });
           return this._connectWithAuth(req, opts, authResponse.headers);
@@ -23572,7 +23572,7 @@ var init_dist3 = __esm({
         const { proxy } = this;
         let socket;
         if (proxy.protocol === "https:") {
-          socket = tls2.connect(setServernameFromNonIpHost(this.connectOpts));
+          socket = tls.connect(setServernameFromNonIpHost(this.connectOpts));
         } else {
           socket = net2.connect(this.connectOpts);
         }
@@ -23596,14 +23596,14 @@ var init_dist3 = __esm({
         const proxyResponsePromise = parseProxyResponse(socket);
         socket.write(`${payload}\r
 `);
-        const { connect: connect6 } = await proxyResponsePromise;
-        req.emit("proxyConnect", connect6);
-        this.emit("proxyConnect", connect6, req);
-        if (connect6.statusCode === 200) {
+        const { connect: connect5 } = await proxyResponsePromise;
+        req.emit("proxyConnect", connect5);
+        this.emit("proxyConnect", connect5, req);
+        if (connect5.statusCode === 200) {
           req.once("socket", resume);
           if (opts.secureEndpoint) {
             debug2("Upgrading socket connection to TLS");
-            return tls2.connect({
+            return tls.connect({
               ...omit(setServernameFromNonIpHost(opts), "host", "path", "port"),
               socket
             });
@@ -23611,7 +23611,7 @@ var init_dist3 = __esm({
           return socket;
         }
         socket.destroy();
-        throw new Error(`Proxy authentication failed with status ${connect6.statusCode} after retry`);
+        throw new Error(`Proxy authentication failed with status ${connect5.statusCode} after retry`);
       }
     };
     HttpsProxyAgent.protocols = ["http", "https"];
@@ -23624,7 +23624,7 @@ __export(dist_exports2, {
   HttpProxyAgent: () => HttpProxyAgent
 });
 import * as net3 from "net";
-import * as tls3 from "tls";
+import * as tls2 from "tls";
 import { once } from "events";
 import { URL as URL3 } from "url";
 function omit2(obj, ...keys) {
@@ -23712,15 +23712,15 @@ var init_dist4 = __esm({
         let socket;
         if (this.proxy.protocol === "https:") {
           debug3("Creating `tls.Socket`: %o", this.connectOpts);
-          socket = tls3.connect(this.connectOpts);
+          socket = tls2.connect(this.connectOpts);
         } else {
           debug3("Creating `net.Socket`: %o", this.connectOpts);
           socket = net3.connect(this.connectOpts);
         }
         await once(socket, "connect");
-        const connect6 = { socket };
-        req.emit("proxyConnect", connect6);
-        this.emit("proxyConnect", connect6, req);
+        const connect5 = { socket };
+        req.emit("proxyConnect", connect5);
+        this.emit("proxyConnect", connect5, req);
         req.emit("proxy", { proxy: this.proxy.href, socket });
         return socket;
       }
@@ -44671,10 +44671,10 @@ var require_sqlbatch_payload = __commonJS({
 var require_native_duplexpair = __commonJS({
   "node_modules/native-duplexpair/index.js"(exports, module) {
     "use strict";
-    var Duplex2 = __require("stream").Duplex;
+    var Duplex = __require("stream").Duplex;
     var kCallback = /* @__PURE__ */ Symbol("Callback");
     var kOtherSide = /* @__PURE__ */ Symbol("Other");
-    var DuplexSocket = class extends Duplex2 {
+    var DuplexSocket = class extends Duplex {
       constructor(options) {
         super(options);
         this[kCallback] = null;
@@ -49319,7 +49319,7 @@ var require_duplexify = __commonJS({
       codes: { ERR_INVALID_ARG_TYPE, ERR_INVALID_RETURN_VALUE }
     } = require_errors4();
     var { destroyer } = require_destroy();
-    var Duplex2 = require_duplex();
+    var Duplex = require_duplex();
     var Readable = require_readable();
     var Writable = require_writable();
     var { createDeferredPromise } = require_util();
@@ -49332,7 +49332,7 @@ var require_duplexify = __commonJS({
     };
     var AbortController2 = globalThis.AbortController || require_abort_controller().AbortController;
     var { FunctionPrototypeCall } = require_primordials();
-    var Duplexify = class extends Duplex2 {
+    var Duplexify = class extends Duplex {
       constructor(options) {
         super(options);
         if ((options === null || options === void 0 ? void 0 : options.readable) === false) {
@@ -49654,20 +49654,20 @@ var require_duplex = __commonJS({
       ObjectKeys,
       ObjectSetPrototypeOf
     } = require_primordials();
-    module.exports = Duplex2;
+    module.exports = Duplex;
     var Readable = require_readable();
     var Writable = require_writable();
-    ObjectSetPrototypeOf(Duplex2.prototype, Readable.prototype);
-    ObjectSetPrototypeOf(Duplex2, Readable);
+    ObjectSetPrototypeOf(Duplex.prototype, Readable.prototype);
+    ObjectSetPrototypeOf(Duplex, Readable);
     {
       const keys = ObjectKeys(Writable.prototype);
       for (let i = 0; i < keys.length; i++) {
         const method = keys[i];
-        if (!Duplex2.prototype[method]) Duplex2.prototype[method] = Writable.prototype[method];
+        if (!Duplex.prototype[method]) Duplex.prototype[method] = Writable.prototype[method];
       }
     }
-    function Duplex2(options) {
-      if (!(this instanceof Duplex2)) return new Duplex2(options);
+    function Duplex(options) {
+      if (!(this instanceof Duplex)) return new Duplex(options);
       Readable.call(this, options);
       Writable.call(this, options);
       if (options) {
@@ -49687,7 +49687,7 @@ var require_duplex = __commonJS({
         this.allowHalfOpen = true;
       }
     }
-    ObjectDefineProperties(Duplex2.prototype, {
+    ObjectDefineProperties(Duplex.prototype, {
       writable: {
         __proto__: null,
         ...ObjectGetOwnPropertyDescriptor(Writable.prototype, "writable")
@@ -49745,14 +49745,14 @@ var require_duplex = __commonJS({
       if (webStreamsAdapters === void 0) webStreamsAdapters = {};
       return webStreamsAdapters;
     }
-    Duplex2.fromWeb = function(pair, options) {
+    Duplex.fromWeb = function(pair, options) {
       return lazyWebStreams().newStreamDuplexFromReadableWritablePair(pair, options);
     };
-    Duplex2.toWeb = function(duplex) {
+    Duplex.toWeb = function(duplex) {
       return lazyWebStreams().newReadableWritablePairFromDuplex(duplex);
     };
     var duplexify;
-    Duplex2.from = function(body) {
+    Duplex.from = function(body) {
       if (!duplexify) {
         duplexify = require_duplexify();
       }
@@ -49768,10 +49768,10 @@ var require_transform = __commonJS({
     var { ObjectSetPrototypeOf, Symbol: Symbol2 } = require_primordials();
     module.exports = Transform;
     var { ERR_METHOD_NOT_IMPLEMENTED } = require_errors4().codes;
-    var Duplex2 = require_duplex();
+    var Duplex = require_duplex();
     var { getHighWaterMark } = require_state();
-    ObjectSetPrototypeOf(Transform.prototype, Duplex2.prototype);
-    ObjectSetPrototypeOf(Transform, Duplex2);
+    ObjectSetPrototypeOf(Transform.prototype, Duplex.prototype);
+    ObjectSetPrototypeOf(Transform, Duplex);
     var kCallback = Symbol2("kCallback");
     function Transform(options) {
       if (!(this instanceof Transform)) return new Transform(options);
@@ -49788,7 +49788,7 @@ var require_transform = __commonJS({
           writableHighWaterMark: options.writableHighWaterMark || 0
         };
       }
-      Duplex2.call(this, options);
+      Duplex.call(this, options);
       this._readableState.sync = false;
       this[kCallback] = null;
       if (options) {
@@ -49890,7 +49890,7 @@ var require_pipeline4 = __commonJS({
     var eos = require_end_of_stream();
     var { once: once2 } = require_util();
     var destroyImpl = require_destroy();
-    var Duplex2 = require_duplex();
+    var Duplex = require_duplex();
     var {
       aggregateTwoErrors,
       codes: {
@@ -50129,7 +50129,7 @@ var require_pipeline4 = __commonJS({
           } else if (isIterable(stream) || isReadableNodeStream(stream) || isTransformStream(stream)) {
             ret = stream;
           } else {
-            ret = Duplex2.from(stream);
+            ret = Duplex.from(stream);
           }
         } else if (typeof stream === "function") {
           if (isTransformStream(ret)) {
@@ -50247,7 +50247,7 @@ var require_pipeline4 = __commonJS({
           }
           ret = stream;
         } else {
-          ret = Duplex2.from(stream);
+          ret = Duplex.from(stream);
         }
       }
       if (signal !== null && signal !== void 0 && signal.aborted || outerSignal !== null && outerSignal !== void 0 && outerSignal.aborted) {
@@ -50315,7 +50315,7 @@ var require_compose = __commonJS({
   "node_modules/readable-stream/lib/internal/streams/compose.js"(exports, module) {
     "use strict";
     var { pipeline } = require_pipeline4();
-    var Duplex2 = require_duplex();
+    var Duplex = require_duplex();
     var { destroyer } = require_destroy();
     var {
       isNodeStream,
@@ -50336,15 +50336,15 @@ var require_compose = __commonJS({
         throw new ERR_MISSING_ARGS("streams");
       }
       if (streams.length === 1) {
-        return Duplex2.from(streams[0]);
+        return Duplex.from(streams[0]);
       }
       const orgStreams = [...streams];
       if (typeof streams[0] === "function") {
-        streams[0] = Duplex2.from(streams[0]);
+        streams[0] = Duplex.from(streams[0]);
       }
       if (typeof streams[streams.length - 1] === "function") {
         const idx = streams.length - 1;
-        streams[idx] = Duplex2.from(streams[idx]);
+        streams[idx] = Duplex.from(streams[idx]);
       }
       for (let n = 0; n < streams.length; ++n) {
         if (!isNodeStream(streams[n]) && !isWebStream(streams[n])) {
@@ -50377,7 +50377,7 @@ var require_compose = __commonJS({
       const tail = pipeline(streams, onfinished);
       const writable = !!(isWritable(head) || isWritableStream(head) || isTransformStream(head));
       const readable = !!(isReadable(tail) || isReadableStream(tail) || isTransformStream(tail));
-      d = new Duplex2({
+      d = new Duplex({
         // TODO (ronag): highWaterMark?
         writableObjectMode: !!(head !== null && head !== void 0 && head.writableObjectMode),
         readableObjectMode: !!(tail !== null && tail !== void 0 && tail.readableObjectMode),
@@ -51746,7 +51746,7 @@ var require_message_io = __commonJS({
     });
     exports.default = void 0;
     var _nativeDuplexpair = _interopRequireDefault(require_native_duplexpair());
-    var tls4 = _interopRequireWildcard(__require("tls"));
+    var tls3 = _interopRequireWildcard(__require("tls"));
     var _net = __require("net");
     var _events = __require("events");
     var _message = _interopRequireDefault(require_message());
@@ -51797,7 +51797,7 @@ var require_message_io = __commonJS({
         const maxSendFragment = Math.min(this.outgoingMessageStream.packetSize, _MessageIO.MAX_TLS_SEND_FRAGMENT_SIZE);
         if (this.securePair) {
           this.securePair.cleartext.setMaxSendFragment(maxSendFragment);
-        } else if (this.socket instanceof tls4.TLSSocket) {
+        } else if (this.socket instanceof tls3.TLSSocket) {
           this.socket.setMaxSendFragment(maxSendFragment);
         }
         return this.outgoingMessageStream.packetSize;
@@ -51807,11 +51807,11 @@ var require_message_io = __commonJS({
         if (!credentialsDetails.maxVersion || !["TLSv1.2", "TLSv1.1", "TLSv1"].includes(credentialsDetails.maxVersion)) {
           credentialsDetails.maxVersion = "TLSv1.2";
         }
-        const secureContext = tls4.createSecureContext(credentialsDetails);
+        const secureContext = tls3.createSecureContext(credentialsDetails);
         return new Promise((resolve, reject) => {
           const duplexpair = new _nativeDuplexpair.default();
           const securePair = this.securePair = {
-            cleartext: tls4.connect({
+            cleartext: tls3.connect({
               socket: duplexpair.socket1,
               // The `host` is used to verify the server's certificate identity.
               // It is not used to establish a connection as a `socket` is
@@ -56256,7 +56256,7 @@ var require_connection = __commonJS({
     exports.default = void 0;
     var _crypto = _interopRequireDefault(__require("crypto"));
     var _os = _interopRequireDefault(__require("os"));
-    var tls4 = _interopRequireWildcard(__require("tls"));
+    var tls3 = _interopRequireWildcard(__require("tls"));
     var net4 = _interopRequireWildcard(__require("net"));
     var _dns = _interopRequireDefault(__require("dns"));
     var _constants = _interopRequireDefault(__require("constants"));
@@ -57383,7 +57383,7 @@ var require_connection = __commonJS({
       }
       async wrapWithTls(socket, signal) {
         signal.throwIfAborted();
-        const secureContext = tls4.createSecureContext(this.secureContextOptions);
+        const secureContext = tls3.createSecureContext(this.secureContextOptions);
         const serverName = !net4.isIP(this.config.server) ? this.config.server : "";
         const encryptOptions = {
           host: this.config.server,
@@ -57397,7 +57397,7 @@ var require_connection = __commonJS({
           resolve,
           reject
         } = Promise.withResolvers();
-        const encryptsocket = tls4.connect(encryptOptions);
+        const encryptsocket = tls3.connect(encryptOptions);
         try {
           const onAbort = () => {
             reject(signal.reason);
@@ -57433,8 +57433,8 @@ var require_connection = __commonJS({
           port: this.routingData ? this.routingData.port : port,
           localAddress: this.config.options.localAddress
         };
-        const connect6 = customConnector || (multiSubnetFailover ? _connector.connectInParallel : _connector.connectInSequence);
-        let socket = await connect6(connectOpts, _dns.default.lookup, signal);
+        const connect5 = customConnector || (multiSubnetFailover ? _connector.connectInParallel : _connector.connectInSequence);
+        let socket = await connect5(connectOpts, _dns.default.lookup, signal);
         socket.setNoDelay(true);
         if (this.config.options.encrypt === "strict") {
           try {
@@ -59130,7 +59130,7 @@ var require_tedious = __commonJS({
         return _dataType.TYPES;
       }
     });
-    exports.connect = connect6;
+    exports.connect = connect5;
     exports.library = void 0;
     var _bulkLoad = _interopRequireDefault(require_bulk_load());
     var _connection = _interopRequireDefault(require_connection());
@@ -59146,7 +59146,7 @@ var require_tedious = __commonJS({
     var library = exports.library = {
       name: _library.name
     };
-    function connect6(config, connectListener) {
+    function connect5(config, connectListener) {
       const connection = new _connection.default(config);
       connection.connect(connectListener);
       return connection;
@@ -59283,63 +59283,16 @@ function splitGroup(key) {
 }
 var bracket = (name) => `[${name.replace(/]/g, "]]")}]`;
 
-// worker/tls-ip.ts
-import { isIP } from "node:net";
-import { Duplex } from "node:stream";
-import tls from "node:tls";
-function withoutIpServername(options) {
-  if (!options || typeof options !== "object") return options;
-  const { servername, ...rest } = options;
-  if (typeof servername !== "string" || !isIP(servername)) return options;
-  return { ...rest, host: rest.host ?? servername };
-}
-var probe;
-var connect = tls.connect;
-tls.connect = function(...args) {
-  probe?.();
-  return connect.apply(this, [withoutIpServername(args[0]), ...args.slice(1)]);
-};
-function ipServernameProblem(messageIoModule2) {
-  const exports = messageIoModule2.default;
-  const MessageIO = typeof exports === "function" ? exports : exports?.default;
-  if (typeof MessageIO !== "function") return "cannot find tedious MessageIO (check the tedious version)";
-  const nowhere = new Duplex({ read() {
-  }, write(_chunk, _encoding, done) {
-    done();
-  } });
-  const quiet = new Proxy({}, { get: () => () => void 0 });
-  const io = new MessageIO(nowhere, 4096, quiet);
-  let seen = false;
-  probe = () => seen = true;
-  try {
-    io.startTls({}, "127.0.0.1", true).catch(() => void 0);
-  } catch (err) {
-    return `tedious's TLS start fails for IP servers (${err.message})`;
-  } finally {
-    probe = void 0;
-    io.securePair?.cleartext.destroy();
-    nowhere.destroy();
-  }
-  return seen ? void 0 : "tedious does not use the tls.connect that handles IP servers (check the tedious version, and that tls-ip.ts loads before tedious)";
-}
-
 // worker/mssql.ts
 var import_tedious = __toESM(require_tedious(), 1);
-var messageIoModule = __toESM(require_message_io(), 1);
 
 // worker/exact-values.ts
 var valueParserModule = __toESM(require_value_parser(), 1);
-var rowParserModule = __toESM(require_row_token_parser(), 1);
-var nbcRowParserModule = __toESM(require_nbcrow_token_parser(), 1);
+var streamParserModule = __toESM(require_stream_parser(), 1);
 function exportsOf(namespace) {
   const exports = namespace.default;
   if (!exports) throw new Error("SeaQull: cannot reach tedious internals (no CommonJS exports object). Check the tedious version.");
   return exports;
-}
-function readerOf(namespace, name) {
-  const reader = exportsOf(namespace)[name];
-  if (typeof reader !== "function") throw new Error(`SeaQull: cannot find tedious ${name}. Check the tedious version.`);
-  return reader;
 }
 function scaledText(units, scale) {
   const negative = units < 0n;
@@ -59418,38 +59371,36 @@ function exactText(buf, offset, metadata) {
 var valueParser = exportsOf(valueParserModule);
 var tediousReadValue = valueParser.readValue;
 if (typeof tediousReadValue !== "function") throw new Error("SeaQull: cannot find tedious readValue. Check the tedious version.");
-var probe2;
+var probe;
 var exactReadValue = (buf, offset, metadata, options) => {
   const result = tediousReadValue(buf, offset, metadata, options);
   if (result.value !== null) {
     const exact = exactText(buf, offset, metadata);
     if (exact !== void 0) result.value = exact;
   }
-  probe2?.(result.value);
+  probe?.(result.value);
   return result;
 };
 valueParser.readValue = exactReadValue;
 function checkExactValues() {
   const metadata = { type: { name: "DecimalN" }, precision: 9, scale: 2, dataLength: 5 };
   const value = [5, 1, 110, 0, 0, 0];
-  const readers = [
-    ["ROW", readerOf(rowParserModule, "RowTokenReader"), value],
-    ["NBCROW", readerOf(nbcRowParserModule, "NBCRowTokenReader"), [0, ...value]]
+  const tokens = [
+    ["ROW", [209, ...value]],
+    ["NBCROW", [210, 0, ...value]]
   ];
+  const Parser = exportsOf(streamParserModule);
+  if (typeof Parser !== "function") throw new Error("SeaQull: cannot find tedious token parser. Check the tedious version.");
   const rows = [];
-  for (const [name, Reader, bytes] of readers) {
+  for (const [name, bytes] of tokens) {
     const seen = [];
-    probe2 = (v) => seen.push(v);
+    probe = (v) => seen.push(v);
     try {
-      const fakeParser = {
-        colMetadata: [metadata],
-        buffer: Buffer.from(bytes),
-        position: 0,
-        options: {}
-      };
-      rows.push(new Reader().read(fakeParser).columns.map((c) => c.value));
+      const parser = new Parser({}, [metadata]);
+      parser.write(Buffer.from(bytes));
+      rows.push(parser.read()?.columns.map((c) => c.value) ?? []);
     } finally {
-      probe2 = void 0;
+      probe = void 0;
     }
     if (seen.length !== 1 || seen[0] !== "1.10") {
       throw new Error(`SeaQull: tedious's ${name} parser no longer reads values through the exact-value reader (got ${JSON.stringify(seen)}); decimals would be rounded. Check the tedious version.`);
@@ -59460,10 +59411,6 @@ function checkExactValues() {
 checkExactValues();
 
 // worker/mssql.ts
-{
-  const problem = ipServernameProblem(messageIoModule);
-  if (problem) console.warn(`SeaQull: servers given as IP addresses may fail to connect over TLS: ${problem}`);
-}
 var MAX_CELL_CHARS = 2e7;
 function openConnection(endpoint, credentials, { requestTimeout = 0 } = {}) {
   const authentication = credentials.kind === "sql" ? { type: "default", options: { userName: credentials.user, password: credentials.password } } : { type: "azure-active-directory-access-token", options: { token: credentials.token } };
