@@ -23,7 +23,7 @@ import * as nbcRowParserModule from 'tedious/lib/token/nbcrow-token-parser.js'
 import type { Metadata } from 'tedious/lib/metadata-parser.js'
 
 type ReadValue = typeof valueParserModule.readValue
-type RowParser = (parser: unknown) => Promise<unknown>
+type RowReader = new () => { read(parser: unknown): { columns: { value: unknown }[] } }
 
 /** A CommonJS module's `module.exports` (the `default` of its namespace, in Node and in esbuild's
  *  bundle alike): the object the row parsers read `readValue` from, which a namespace cannot set. */
@@ -33,12 +33,11 @@ function exportsOf<T>(namespace: T): T {
   return exports
 }
 
-/** A row parser function, whichever way the CommonJS default export came through. */
-function parserOf(namespace: unknown): RowParser {
-  const exports = exportsOf(namespace) as RowParser | { default?: RowParser }
-  const parse = typeof exports === 'function' ? exports : exports.default
-  if (typeof parse !== 'function') throw new Error('SeaQull: cannot find tedious row parser. Check the tedious version.')
-  return parse
+/** A row token reader class, by its export name. */
+function readerOf(namespace: unknown, name: string): RowReader {
+  const reader = (exportsOf(namespace) as Record<string, unknown>)[name]
+  if (typeof reader !== 'function') throw new Error(`SeaQull: cannot find tedious ${name}. Check the tedious version.`)
+  return reader as RowReader
 }
 
 // --- Decoding -----------------------------------------------------------------------------------
@@ -163,22 +162,20 @@ const exactReadValue: ReadValue = (buf, offset, metadata, options) => {
 valueParser.readValue = exactReadValue
 
 /**
- * Feeds one decimal(9,2) value of 1.10 through tedious's ROW and NBCROW parsers (SQL Server uses
- * either) and throws unless both read it through the exact-value reader and got '1.10'. Both
- * parsers run synchronously up to and including the value read when the whole row is in the
- * buffer, so the check is synchronous; the returned promise gives the values each parser's row
- * token ended up with, for the tests to compare too.
+ * Feeds one decimal(9,2) value of 1.10 through tedious's ROW and NBCROW readers (SQL Server uses
+ * either) and throws unless both read it through the exact-value reader and got '1.10'. Returns
+ * the values each reader's row token ended up with, for the tests to compare too.
  */
-export function checkExactValues(): Promise<unknown[][]> {
+export function checkExactValues(): unknown[][] {
   const metadata = { type: { name: 'DecimalN' }, precision: 9, scale: 2, dataLength: 5 }
   // 110 hundredths, positive, 4 bytes; NBCROW starts with a null bitmap (no NULLs).
   const value = [5, 1, 110, 0, 0, 0]
-  const parsers: [string, RowParser, number[]][] = [
-    ['ROW', parserOf(rowParserModule), value],
-    ['NBCROW', parserOf(nbcRowParserModule), [0, ...value]]
+  const readers: [string, RowReader, number[]][] = [
+    ['ROW', readerOf(rowParserModule, 'RowTokenReader'), value],
+    ['NBCROW', readerOf(nbcRowParserModule, 'NBCRowTokenReader'), [0, ...value]]
   ]
-  const rows: Promise<unknown[]>[] = []
-  for (const [name, parse, bytes] of parsers) {
+  const rows: unknown[][] = []
+  for (const [name, Reader, bytes] of readers) {
     const seen: unknown[] = []
     probe = (v) => seen.push(v)
     try {
@@ -186,11 +183,9 @@ export function checkExactValues(): Promise<unknown[][]> {
         colMetadata: [metadata],
         buffer: Buffer.from(bytes),
         position: 0,
-        options: {},
-        waitForChunk: () => Promise.reject(new Error('the check row is incomplete'))
+        options: {}
       }
-      const row = parse(fakeParser) as Promise<{ columns: { value: unknown }[] }>
-      rows.push(row.then((token) => token.columns.map((c) => c.value)))
+      rows.push(new Reader().read(fakeParser).columns.map((c) => c.value))
     } finally {
       probe = undefined
     }
@@ -198,8 +193,8 @@ export function checkExactValues(): Promise<unknown[][]> {
       throw new Error(`SeaQull: tedious's ${name} parser no longer reads values through the exact-value reader (got ${JSON.stringify(seen)}); decimals would be rounded. Check the tedious version.`)
     }
   }
-  return Promise.all(rows)
+  return rows
 }
 
-// Throws at import if the reader is not in place (the promise only matters to the tests).
-checkExactValues().catch(() => undefined)
+// Throws at import if the reader is not in place.
+checkExactValues()
