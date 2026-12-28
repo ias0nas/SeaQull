@@ -158,8 +158,8 @@ valueParser.readValue = exactReadValue
 
 /**
  * Feeds one decimal(9,2) value of 1.10 through tedious's token parser as a ROW and as an NBCROW
- * (SQL Server uses either) and throws unless both were read through the exact-value reader and gave
- * '1.10'. Returns the values each row token ended up with, for the tests to compare too.
+ * (SQL Server uses either) and throws unless both were read through the exact-value reader and the
+ * row tokens hold '1.10'. Returns the values of each row token.
  */
 export function checkExactValues(): unknown[][] {
   const metadata = { type: { name: 'DecimalN' }, precision: 9, scale: 2, dataLength: 5 }
@@ -183,8 +183,9 @@ export function checkExactValues(): unknown[][] {
     } finally {
       probe = undefined
     }
-    if (seen.length !== 1 || seen[0] !== '1.10') {
-      throw new Error(`SeaQull: tedious's ${name} parser no longer reads values through the exact-value reader (got ${JSON.stringify(seen)}); decimals would be rounded. Check the tedious version.`)
+    const got = JSON.stringify([seen, rows.at(-1)])
+    if (got !== '[["1.10"],["1.10"]]') {
+      throw new Error(`SeaQull: tedious's ${name} parser no longer keeps the values of the exact-value reader (read and kept: ${got}); decimals would be rounded. Check the tedious version.`)
     }
   }
   return rows
