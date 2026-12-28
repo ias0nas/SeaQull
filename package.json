@@ -31,7 +31,7 @@
     "test:integration": "node --env-file=dev/.env --test --test-concurrency=1 --test-timeout=120000 test/*.itest.ts"
   },
   "dependencies": {
-    "tedious": "19.2.2"
+    "tedious": "20.6.0"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",

@@ -199,8 +199,8 @@ test('sql_variant holding a decimal, money, smallmoney or datetimeoffset is exac
   assert.equal(read('Variant', variant(0x38, [], le(42n, 4))), 42) // int
 })
 
-test("the exact-value reader is what tedious's row parsers call, and what their rows hold", async () => {
-  assert.deepEqual(await checkExactValues(), [['1.10'], ['1.10']])
+test("the exact-value reader is what tedious's row parsers call, and what their rows hold", () => {
+  assert.deepEqual(checkExactValues(), [['1.10'], ['1.10']])
 })
 
 test("isClosed reads tedious's own `closed` field, which must still exist", () => {
